@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="با نکتا متن کتاب یا جزوه را کپی کن و در چند ثانیه نکات مهم آن را هوشمندانه هایلایت و خلاصه کن. مناسب دانش‌آموز و دانشجو.">
+
+    <!-- <title> nokta </title> -->
+    <title>نکتا | استخراج نکات مهم درس و خلاصه‌سازی متن آنلاین</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- <script src="https://mozilla.github.io/pdf.js/build/pdf.js"></script> -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <link rel="stylesheet" href="./style.css">
+    <link rel="canonical" href="https://example.com/index">
+    <!-- <link rel="manifest" href="./manifest.json"> -->
+
+</head>
+
+<body>
+    <div class="all">
+
+        <a class="ar" id="ar" href="index1.html">pdf به متن</a>
+
+        <div id="mainPage" class="mainPage">
+            <h1> نکتا </h1>
+            <p style="opacity:.6;font-size:18px"> چند ثانیه تا راحت درس خوندن </p>
+
+
+
+            <textarea id="inputText"
+                placeholder="متن کتاب رو کپی پیست کن مشتی... &#10; &#10; برای استفاده بهتر و دقیق تر از استفاده پشت سرهم و زیادی  ./؛\{}()* ... پرهیز کنید و استفاده عدد بدون متن "
+                maxlength="1000000000000000">
+            </textarea>
+
+
+            <!-- <input type="file" id="pdfFile" accept="application/pdf"> -->
+
+
+            <!-- <div class="slider-box">
+                <label>
+                    شدت هایلایت شدن جملات :
+                    <b><span id="percentLabel">55% مرور سریع</span></b>
+                </label>
+                <input type="range" id="percent" min="20" max="90" value="55">
+            </div> -->
+
+            <div class="slider-box">
+                <label>
+                    حالت هایلایت شدن جملات :
+                    <b><span id="modeLabel">مرور سریع</span></b>
+                </label>
+
+                <input type="range" id="modeSlider" min="1" max="3" step="1" value="2">
+
+                <!-- <div class="mode-labels">
+                    <span>نکات مهم</span>
+                    <span>مرور سریع</span>
+                    <span>مرور</span>
+                    <span>مطالعه</span>
+                </div> -->
+            </div>
+
+
+            <button type="button" class="btn" onclick="processText()"> نکات رو جدا کنم ✨ </button>
+        </div>
+
+    </div>
+
+    <div id="highlightPage">
+        <button id="backBtn" class="backBtn" onclick="goBack()">بازگشت</button>
+
+        <!-- <div class="baz">
+            <a href="index.html" class="backBtn" id="backBtn"> بازگشت</a>
+        </div> -->
+
+        <button id="pdfBtn" onclick="createPDF()">باز کردن PDF</button>
+
+        <div id="content"></div>
+    </div>
+
+
+    <!-- <div class="ab" id="ab"> -->
+
+    <footer style="text-align:center;margin-top:40px;font-size:14px;opacity:.4">
+        <a href="how-it-works.html">درباره نکتا</a>
+    </footer>
+
+    <!-- </div> -->
+
+
+
+
+
+    <script src="./app.js"></script>
+</body>
+<!-- <div class="ab" id="ab">
+
+    <footer style="text-align:center;margin-top:40px;font-size:12px;opacity:.4">
+        <a href="how-it-works.html">درباره نکتا</a>
+    </footer>
+
+</div> -->
+
+</html>

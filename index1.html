@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="fa">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="./style.css">
+    <title>نکتا | پی دی اف به متن </title>
+
+
+    <script type="module">
+        import * as pdfjsLib from 'https://unpkg.com/pdfjs-dist@5.4.149/build/pdf.mjs';
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+            'https://unpkg.com/pdfjs-dist@5.4.149/build/pdf.worker.mjs';
+
+        window.startProcess = async file => {
+            const out = document.getElementById('output');
+            out.textContent = 'در حال پردازش';
+
+            const buffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+
+            let finalText = '';
+            let totalPages = pdf.numPages;
+            let donePages = 0;
+            let displayedPercent = 0;
+
+            function smoothUpdate(target) {
+                const animate = () => {
+                    if (displayedPercent < target) {
+                        displayedPercent += Math.min(0.5, target - displayedPercent);
+                        document.getElementById('bar').style.width = displayedPercent + '%';
+                        requestAnimationFrame(animate);
+                    } else {
+                        displayedPercent = target;
+                        document.getElementById('bar').style.width = displayedPercent + '%';
+                    }
+                }
+                animate();
+            }
+
+            for (let i = 1; i <= totalPages; i++) {
+                const page = await pdf.getPage(i);
+                const viewport = page.getViewport({ scale: 4 });
+                const canvas = document.createElement('canvas');
+                canvas.width = viewport.width;
+                canvas.height = viewport.height;
+                const ctx = canvas.getContext('2d');
+                await page.render({ canvasContext: ctx, viewport }).promise;
+
+                const { data } = await Tesseract.recognize(
+                    canvas,
+                    'fas+eng',
+                    {
+                        logger: m => {
+                            if (m.status === 'recognizing text') {
+                                const progressPercent = ((donePages + m.progress) / totalPages) * 100;
+                                smoothUpdate(progressPercent);
+                            }
+                        }
+                    }
+                );
+
+                // ---------- حذف بخش تمرین/فعالیت/پاورقی/جدول ---------- 
+                const paragraphs = data.blocks
+                    .map(b => b.text)
+                    .map(bText => {
+                        // تقسیم بلوک به خطوط
+                        const lines = bText.split('\n');
+                        // حذف خطوط حاوی کلیدواژه‌ها
+                        const filtered = lines.filter(line => !/(تمرین|فعالیت|پاورقی|جدول)/i.test(line.trim()));
+                        return filtered.join(' ').trim(); // بازگرداندن بلوک پاکسازی شده
+                    })
+                    .filter(t => t.length > 0); // حذف بلوک‌های کاملاً خالی
+
+                finalText += fixText(paragraphs.join('\n\n')) + '\n\n';
+                donePages++;
+                smoothUpdate((donePages / totalPages) * 100);
+            }
+
+            out.textContent = finalText;
+        };
+
+        /* ---------- اصلاح متن ---------- */
+        function fixText(text) {
+            // 1. حروف عربی و نیم‌فاصله
+            text = text.replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/\u200c/g, '‌');
+
+            // 2. نیم‌فاصله می / نمی
+            text = text.replace(/\bمی\s+/g, 'می‌');
+            text = text.replace(/\bنمی\s+/g, 'نمی‌');
+
+            // 3. حذف نویز انگلیسی
+            text = text.replace(/([آ-ی۰-۹])([A-Za-z]+)/g, '$1');
+            text = text.replace(/[^آ-ی0-9۰-۹\s\.\!\?\؟\:\,\-\/\(\)«»"']/g, '');
+
+            // 4. اصلاح فاصله و خطوط
+            text = text.replace(/\n+/g, '\n');       // چند خط خالی → یک خط
+            text = text.replace(/\s+/g, ' ').trim(); // فاصله‌های اضافه
+            text = text.replace(/\n\s+/g, '\n');     // فاصله ابتدای خط
+
+            // 5. اصلاح واژه‌های رایج OCR
+            const corrections = {
+                'د رخت': 'درخت',
+                'با ر': 'بار',
+                'کت اب': 'کتاب',
+                'م ی‌روم': 'می‌روم',
+                // می‌تونی موارد بیشتر اضافه کنی
+            };
+            for (const [wrong, right] of Object.entries(corrections)) {
+                text = text.replaceAll(wrong, right);
+            }
+
+            return text;
+        }
+
+
+
+
+
+
+
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4.1.1/dist/tesseract.min.js"></script>
+</head>
+
+<body>
+    <a class="ar" id="ar" href="index.html">بازگشت</a>
+    <div class="all-pdf">
+
+
+        <!-- <h3>OCR فارسی — کیفیت بالا + Smooth Progress</h3> -->
+
+
+
+
+        <div class="file-upload">
+
+            <input type="file" id="pdfInput" accept="application/pdf" class="in">
+            <label id="pickLabel" class="btn1" for="pdfInput" title=""></label>
+
+        </div>
+
+
+        <div class="btnd">
+
+            <button onclick="copyText()" class="btnk">📋 کپی</button>
+            <button onclick="downloadText()" class="btnk">📥 دانلود</button>
+
+        </div>
+
+
+
+        <div class="progressBox">
+            <div class="progressBar" id="bar"></div>
+        </div>
+        <pre id="output"
+            placeholder="تا حد امکان از پی دی اف های اسکن شده استفاده نکنید">تا حد امکان از پی دی اف های اسکن شده استفاده نکنید</pre>
+
+
+    </div>
+
+    <script>
+        alert("در صورتی که میتونید متن پی دی اف رو خودتون کپی کنید از اون استفاده کنید تا متن با بالاترین کیفیت داشته باشید")
+        pdfInput.onchange = e => {
+            if (e.target.files[0]) startProcess(e.target.files[0]);
+        };
+
+        function copyText() {
+            const text = document.getElementById('output').textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                alert('متن کپی شد');
+            }).catch(err => {
+                alert('کپی نشد: ' + err);
+            });
+        }
+
+        function downloadText() {
+            const text = output.textContent;
+            const blob = new Blob([text], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'ocr.txt';
+            a.click();
+        }
+    </script>
+</body>
+
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!-- <!DOCTYPE html>
+<html lang="fa">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="./style.css">
+    <title>نکتا | PDF دیجیتال به متن</title>
+
+    <script type="module">
+        import * as pdfjsLib from 'https://unpkg.com/pdfjs-dist@5.4.149/build/pdf.mjs';
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+            'https://unpkg.com/pdfjs-dist@5.4.149/build/pdf.worker.mjs';
+
+        function fixText(text) {
+            text = text.replace(/ي/g, 'ی').replace(/ك/g, 'ک');
+            text = text.replace(/\s+([.!؟:،؛])/g, '$1'); // حذف فاصله قبل علامت
+            text = text.replace(/([.!؟:،؛])(?=[آ-یA-Za-z0-9])/g, '$1 '); // فاصله بعد علامت
+            text = text.replace(/\b(می|نمی)\s+(?=[آ-ی])/g, '$1\u200c'); // نیم فاصله
+            text = text.replace(/\s{2,}/g, ' '); // حذف فاصله اضافی
+            return text.trim();
+        }
+
+        window.startProcess = async file => {
+            const out = document.getElementById('output');
+            out.textContent = 'در حال پردازش...';
+            document.getElementById('bar').style.width = '0%';
+
+            const buffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+            let finalText = '';
+            const totalPages = pdf.numPages;
+
+            for (let i = 1; i <= totalPages; i++) {
+                const page = await pdf.getPage(i);
+                const textContent = await page.getTextContent();
+
+                if (!textContent.items.length) {
+                    alert('⚠️ این PDF اسکن شده است. فقط PDF دیجیتال پشتیبانی می‌شود.');
+                    out.textContent = 'پردازش متوقف شد.';
+                    document.getElementById('bar').style.width = '0%';
+                    return;
+                }
+
+                const pageText = textContent.items.map(item => item.str).join(' ');
+                finalText += fixText(pageText) + '\n\n';
+
+                // آپدیت progress bar
+                document.getElementById('bar').style.width = ((i / totalPages) * 100) + '%';
+            }
+
+            out.textContent = finalText;
+        };
+    </script>
+</head>
+
+<body>
+    <a class="ar" href="index.html">بازگشت</a>
+    <div class="all-pdf">
+        <div class="file-upload">
+            <input type="file" id="pdfInput" accept="application/pdf" class="in">
+            <label id="pickLabel" class="btn1" for="pdfInput">انتخاب PDF</label>
+        </div>
+
+        <div class="btnd">
+            <button onclick="copyText()" class="btnk">📋 کپی</button>
+            <button onclick="downloadText()" class="btnk">📥 دانلود</button>
+        </div>
+
+        <div class="progressBox">
+            <div class="progressBar" id="bar"></div>
+        </div>
+
+        <pre id="output" placeholder="فقط PDF دیجیتال پشتیبانی می‌شود">فقط PDF دیجیتال پشتیبانی می‌شود</pre>
+    </div>
+
+    <script>
+        pdfInput.onchange = e => {
+            if (e.target.files[0]) startProcess(e.target.files[0]);
+        };
+
+        function copyText() {
+            const text = document.getElementById('output').textContent;
+            navigator.clipboard.writeText(text).then(() => alert('متن کپی شد'))
+                .catch(err => alert('کپی نشد: ' + err));
+        }
+
+        function downloadText() {
+            const text = document.getElementById('output').textContent;
+            const blob = new Blob([text], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'text.txt';
+            a.click();
+        }
+    </script>
+</body>
+
+</html> -->
